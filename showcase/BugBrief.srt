@@ -1,0 +1,47 @@
+1
+00:00:00,160 --> 00:00:03,930
+One tap. Two receipts. Did I just pay twice?
+
+2
+00:00:04,130 --> 00:00:08,480
+All this screenshot tells me is that I got two emails.
+
+3
+00:00:08,750 --> 00:00:13,810
+BugBrief turns my message into three steps and a draft report.
+
+4
+00:00:14,020 --> 00:00:17,860
+I can click any section to check the original wording.
+
+5
+00:00:18,080 --> 00:00:23,470
+On a Fly.io Sprite, the agent can pull my checklist from Box.
+
+6
+00:00:23,590 --> 00:00:27,310
+So it asks how many orders I see in my history.
+
+7
+00:00:27,540 --> 00:00:29,480
+I check. Just one.
+
+8
+00:00:29,670 --> 00:00:34,200
+The original notes and screenshot stay in my browser.
+
+9
+00:00:34,500 --> 00:00:39,550
+I review the email mask, then cover the store name, too.
+
+10
+00:00:40,140 --> 00:00:42,180
+The download includes Markdown,
+
+11
+00:00:42,250 --> 00:00:45,590
+a printable report, and the masked image.
+
+12
+00:00:45,860 --> 00:00:49,950
+Two receipts. One order. That’s a bug report I can use.

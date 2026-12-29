@@ -1,0 +1,161 @@
+@import './styles/desk.css';
+@import './styles/dialog.css';
+@import './styles/responsive.css';
+@font-face {
+  font-family: DM;
+  src: url('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: News;
+  src: url('@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2')
+    format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+:root {
+  --bg: #f6f6ef;
+  --paper: #fff;
+  --ink: #172f2a;
+  --dim: #586c64;
+  --soft: #687870;
+  --green: #134c3c;
+  --deep: #113f35;
+  --mint: #ddf2e4;
+  --line: #dfe4da;
+  --hot: #e15b3f;
+  --ivory: #fafaf7;
+  --book: News, Georgia, serif;
+  --mono: Plex, monospace;
+  --shadow: 0 3px 6px #2c3b3310, 0 1px 2px #253d3206;
+  font-family: DM, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 450;
+  color: var(--ink);
+  font-synthesis: none;
+  background-color: var(--bg);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+body {
+  min-width: 320px;
+  background: radial-gradient(ellipse 67% 35% at 52% 0%, #fffffc80, transparent);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: none;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+  touch-action: manipulation;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #3c8b78;
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.18;
+}
+h1 {
+  font: 535 49px/0.98 var(--book);
+  letter-spacing: -2px;
+  padding-top: 7px;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.45px;
+}
+h3 {
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: -0.25px;
+}
+textarea,
+input {
+  outline: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  padding: 12px;
+  min-width: 0;
+}
+textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  accent-color: var(--green);
+  margin: 1px 0;
+}
+svg {
+  flex: none;
+  vertical-align: middle;
+  stroke-width: 1.85;
+}
+a {
+  color: var(--green);
+}
+img {
+  max-width: 100%;
+  display: block;
+}
+code {
+  font: 500 13px var(--mono);
+  background: #edf1ec;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+::selection {
+  background: #fce1ac;
+  color: #15332b;
+}

@@ -1,0 +1,54 @@
+{
+  "format": "bugbrief-guides-v1",
+  "guides": [
+    {
+      "topic": "checkout",
+      "name": "Checkout",
+      "question": "How many orders appear in order history?",
+      "choices": ["One order", "Two orders", "Not checked"],
+      "after": "expected"
+    },
+    {
+      "topic": "documents",
+      "name": "Documents",
+      "question": "Is the content visible before the export?",
+      "choices": ["Yes", "No", "Not checked"],
+      "after": "steps"
+    },
+    {
+      "topic": "editor",
+      "name": "Editor",
+      "question": "Did you see a saved indicator before leaving?",
+      "choices": ["Yes", "No", "Not sure"],
+      "after": "expected"
+    },
+    {
+      "topic": "notification",
+      "name": "Notifications",
+      "question": "Where did you expect the notification?",
+      "choices": ["In the app", "By email", "On my phone"],
+      "after": "expected"
+    },
+    {
+      "topic": "upload",
+      "name": "Uploads",
+      "question": "What type and size of file did you choose?",
+      "choices": [],
+      "after": "expected"
+    },
+    {
+      "topic": "layout",
+      "name": "Layout",
+      "question": "Was the window narrow or full screen?",
+      "choices": ["Narrow", "Full screen", "Not sure"],
+      "after": "environment"
+    },
+    {
+      "topic": "search",
+      "name": "Search",
+      "question": "Did you have a filter applied?",
+      "choices": ["Yes", "No", "Not sure"],
+      "after": "expected"
+    }
+  ]
+}

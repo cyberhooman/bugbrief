@@ -1,0 +1,8 @@
+node_modules
+dist
+public
+.scratch
+test-results
+showcase
+release
+package-lock.json
