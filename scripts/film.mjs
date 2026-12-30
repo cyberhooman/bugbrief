@@ -53,6 +53,10 @@ for (const name of [
   'evidence',
 ])
   imgs[name] = await loadImage(studio + '/' + name + '.png')
+if (p.live) {
+  imgs.rule1 = await loadImage(release + '/Box-v1.png')
+  imgs.rule2 = await loadImage(release + '/Box-v2.png')
+}
 const cream = '#f6f6ee',
   ink = '#113f35',
   coral = '#ff7959',
@@ -80,8 +84,9 @@ const chapters = [
   [4.01, 'The evidence'],
   [8.63, 'The draft'],
   [13.97, 'Source check'],
-  [18.01, 'Guide settings'],
-  [21.58, 'Example history'],
+  [18.01, p.live ? 'Sprite + Box' : 'Guide settings'],
+  ...(p.live ? [[20.18, 'Same app build']] : []),
+  [p.live ? 23.55 : 21.58, 'Example history'],
   [25.52, 'Order history'],
   [27.92, 'What if there were two?'],
   [31.95, 'My checkout'],
@@ -140,7 +145,7 @@ function stage(t) {
   const chapter = chapters.findLast(([at]) => at <= t)
   type(chapter[1].toUpperCase(), 1606, 63, 22, 500, mint, 'Plex', 'right', 2)
   dot(1652, 54, 7, coral)
-  type('LOCAL DEMO', 1680, 63, 22, 500, cream, 'Plex', 'left', 1.7)
+  type(p.live ? 'ON SPRITE' : 'LOCAL DEMO', 1680, 63, 22, 500, cream, 'Plex', 'left', 1.7)
   rounded(64, 105, 1792, 841, 29, cream)
 }
 function footer(t) {
@@ -319,6 +324,25 @@ function shot(t, name, keys, point = false) {
     cursor(t, dx + a * scale, dy + b * scale)
   }
 }
+function comparison(t) {
+  const u = percent(t, 20.18, 20.58)
+  type('One Box edit changes the follow-up', 960, 236, 75, 525, ink, 'News', 'center', -2.4)
+  for (const [n, y, title] of [
+    [1, 286, 'Order number'],
+    [2, 594, 'Delivery time'],
+  ]) {
+    c.save()
+    const reveal = n === 1 ? u : percent(t, 20.48, 20.88)
+    c.globalAlpha = reveal
+    c.translate(0, 15 * (1 - reveal))
+    rounded(194, y + 63, 160, 44, 10, n === 1 ? ink : coral)
+    type('BOX  V' + n, 274, y + 94, 23, 500, n === 1 ? cream : ink, 'Plex', 'center', 1.5)
+    type(title, 194, y + 170, 46, 660, ink, 'DM', 'left', -1.5)
+    const img = imgs['rule' + n]
+    c.drawImage(img, 627, y, 1080, (1080 * img.height) / img.width)
+    c.restore()
+  }
+}
 function frame(t) {
   stage(t)
   c.save()
@@ -359,6 +383,13 @@ function frame(t) {
       [16.38, 720, 485, 831],
       [17.9, 720, 485, 811],
     ])
+  else if (p.live && t < 20.18)
+    shot(t, 'box', [
+      [18.01, 720, 370, 980],
+      [18.55, 720, 335, 815],
+      [20.18, 720, 328, 789],
+    ])
+  else if (p.live && t < 23.55) comparison(t)
   else if (t < 21.58)
     shot(t, 'box', [
       [18.01, 720, 494, 1460],
@@ -488,8 +519,8 @@ function frame(t) {
 }
 if (process.argv.includes('--proof')) {
   for (const t of [
-    2.7, 7.8, 9.5, 13.9, 16.5, 20.8, 24.5, 27.7, 28.7, 30.5, 32.5, 34.5, 36.9, 40.5, 44.3, 46.89, 50.98,
-    54.4, 58.9,
+    2.7, 7.8, 9.5, 13.9, 16.5, 20.8, 22.5, 24.5, 27.7, 28.7, 30.5, 32.5, 34.5, 36.9, 40.5, 44.3, 46.89,
+    50.98, 54.4, 58.9,
   ]) {
     frame(t)
     await writeFile(studio + '/frame-' + t + '.png', cv.toBuffer('image/png'))

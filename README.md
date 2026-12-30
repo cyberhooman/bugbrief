@@ -4,9 +4,19 @@
 
 BugBrief is a personal QA assistant. It compares a report with cases you approved, asks you to check the detail that separates them and proposes who should investigate next. One matching order and identical references point to email delivery. Two matching orders need a checkout review. Both reports leave payment status unverified.
 
-[Watch the one-minute local walkthrough](showcase/BugBrief-demo.mp4) · [Captions](showcase/BugBrief.srt) · [Example report ZIP](showcase/BugBrief-example.zip) · [Phone layout](showcase/BugBrief-mobile.png)
+[**Try the live Sprite**](https://bugbrief-demo-catr6.sprites.app) · [Watch the one-minute demo](https://github.com/cyberhooman/bugbrief/raw/refs/heads/main/showcase/BugBrief-demo.mp4) · [Captions](showcase/BugBrief.srt) · [Example report ZIP](showcase/BugBrief-example.zip) · [Phone layout](showcase/BugBrief-mobile.png)
 
 ![BugBrief workspace showing a message, a masked inbox, a checkout follow-up and an editable draft](showcase/BugBrief-desktop.png)
+
+## What changes when I edit Box?
+
+In **Duplicate receipts**, choose **One order**. The first guide asks about order numbers. We changed a single rule in the same Box file and the running Sprite returned a question about arrival times. Both screenshots came from the same running app, without a rebuild.
+
+| Box guide v1 · current | Box guide v2 · change tested |
+| --- | --- |
+| ![Compare the order numbers](showcase/Box-v1.png) | ![Compare the delivery times](showcase/Box-v2.png) |
+
+We restored v1 for the [public demo](https://bugbrief-demo-catr6.sprites.app). Open **Box** to see the active edition, case count and the request sent to the Sprite. The public workspace reads only the fictional sample file. Its Box archive feature is disabled.
 
 ## Run it locally
 
@@ -66,11 +76,11 @@ In local mode the same planner uses [the bundled guide](guides/bugbrief.json). A
 | `npm run verify` | Full check, browser tests, ZIP build and clean extraction test |
 | `npm run demo` | Capture the real UI and render a captioned MP4 with FFmpeg |
 
-Browser tests use Playwright Chromium or locally installed Chrome. Run `npx playwright install chromium` if neither is present. Video rendering needs FFmpeg on PATH. The included video has an original synthetic voiceover. To render with your own narration, set `BUGBRIEF_VOICEOVER` to a matching 59.5-second audio file. Otherwise the script creates a separate silent, captioned version.
+Browser tests use Playwright Chromium or locally installed Chrome. Run `npx playwright install chromium` if neither is present. Video rendering needs FFmpeg on PATH. The included video combines a walkthrough of the public Sprite with the two captured Box checks above and original synthetic narration. By default `npm run demo` uses a local server. To record against a public Sprite, set `BUGBRIEF_DEMO_ORIGIN` to its HTTPS origin with the v1 sample file active. The comparison in that mode uses the saved `showcase/Box-v1.png` and `Box-v2.png` captures. To render with your own narration, set `BUGBRIEF_VOICEOVER` to a matching 59.5-second audio file. Otherwise the script creates a separate silent, captioned version.
 
 The checkout workflow uses explicit rules. It has no access to a store, an order ledger or payment records. The other six topics have simpler guides. The [14 feedback regressions](tests/feedback.json) use synthetic examples selected to exercise specific errors. Passing them does not measure accuracy on unfamiliar reports.
 
-The browser suite uses synthetic data. The Box tests use simulated responses, including a modified guide and a private upload. They do not attest to a live Fly.io deployment. The deployed service has its own [verification step](DEPLOY.md#verify-before-sharing).
+The browser suite uses synthetic data. The Box tests use simulated responses, including a modified guide and a private upload. We also checked the [live service](https://bugbrief-demo-catr6.sprites.app) in a signed-out browser, including the two checkout outcomes and read-only export options. Run the [deployment checks](DEPLOY.md#verify-before-sharing) to verify your own instance.
 
 ## Credits
 

@@ -28,9 +28,14 @@ async function takeSnapshot(page, path, options = {}) {
 export async function capture() {
   await mkdir(studio, { recursive: true })
   await mkdir(release, { recursive: true })
-  const service = makeServer()
-  service.listen(0, '127.0.0.1')
-  await once(service, 'listening')
+  const deployed = process.env.BUGBRIEF_DEMO_ORIGIN
+  if (deployed && !/^https:\/\/[a-z0-9-]+\.sprites\.app$/.test(deployed))
+    throw new Error('Use the public HTTPS Sprite origin without a trailing slash.')
+  const service = deployed ? null : makeServer()
+  if (service) {
+    service.listen(0, '127.0.0.1')
+    await once(service, 'listening')
+  }
   const b = await browser()
   try {
     const p = await b.newPage({
@@ -38,15 +43,35 @@ export async function capture() {
       deviceScaleFactor: 2,
       reducedMotion: 'reduce',
     })
-    const origin = 'http://127.0.0.1:' + service.address().port
+    const origin = deployed || 'http://127.0.0.1:' + service.address().port
+    const replies = []
+    if (deployed) {
+      const status = await p.request.get(origin + '/api/status').then((r) => r.json())
+      if (status.mode !== 'public' || status.library !== 'box' || status.archive)
+        throw new Error('Live read-only Box mode is required.')
+      p.on('response', async (res) => {
+        if (res.url() === origin + '/api/plan') {
+          const plan = await res.json().catch(() => null)
+          replies.push(
+            plan?.library === 'box' && plan.index?.kind === 'example' && plan.index?.revision === 1,
+          )
+        }
+      })
+    }
     const button = (name) => p.getByRole('button', { name, exact: typeof name === 'string' })
     const box = async (q) => {
       const r = await (typeof q === 'string' ? p.locator(q) : q).boundingBox()
       if (!r) throw new Error('Element not visible')
       return [r.x, r.y, r.width, r.height].map(Math.round)
     }
-    const pos = {}
+    const pos = { live: !!deployed }
     const still = async (name) => {
+      if (deployed && ['desk', 'switch', 'branch', 'answered', 'matched', 'both'].includes(name)) {
+        await p
+          .locator('.case-strip')
+          .getByText(/Box sample/)
+          .waitFor()
+      }
       await p.mouse.move(13, 24)
       await takeSnapshot(p, studio + '/' + name + '.png')
     }
@@ -65,7 +90,8 @@ export async function capture() {
     pos.quote = await box('.quote-box')
     await p.keyboard.press('Escape')
     await button('Box connection').click()
-    await p.getByText('Local planner request').waitFor()
+    await p.getByText(deployed ? 'Sprite planner request' : 'Local planner request').waitFor()
+    if (deployed) await p.getByText('Read-only guides connected').waitFor()
     await still('box')
     pos.connection = await box('dialog')
     pos.packet = await box('.packet')
@@ -137,6 +163,8 @@ export async function capture() {
     await output.evaluate(() => document.querySelector('img').decode())
     pos.html = await output.locator('main').boundingBox()
     await takeSnapshot(output, studio + '/report.png', { fullPage: true })
+    if (deployed && (replies.length < 3 || !replies.every(Boolean)))
+      throw new Error('The capture must use the live Box sample throughout.')
     await writeFile(studio + '/positions.json', JSON.stringify(pos, null, 2))
     await p.reload({ waitUntil: 'networkidle' })
     await takeSnapshot(p, release + '/BugBrief-desktop.png', { scale: 'css', fullPage: true })
@@ -145,8 +173,8 @@ export async function capture() {
     return pos
   } finally {
     await b.close()
-    service.closeAllConnections()
-    service.close()
+    service?.closeAllConnections()
+    service?.close()
   }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await capture()
