@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { samples, type SampleID } from '../engine/examples.ts'
 import { labels, requirements } from '../engine/agent.ts'
+import type { Index } from '../../shared/casebook.ts'
 import type { Capabilities } from '../engine/guides.ts'
 
 export function Modal({
@@ -243,7 +244,13 @@ export function GuideModal({
   topic,
   known,
   connected,
+  index,
+  planning,
+  reload,
 }: {
+  index: Index | null
+  planning: boolean
+  reload: () => void
   close: () => void
   cap: Capabilities
   box: boolean
@@ -272,9 +279,34 @@ export function GuideModal({
             </div>
             <p>
               {cap.library === 'box'
-                ? 'This Sprite reads a published set of follow-up questions from Box. The planner sees a topic label and which fields have answers.'
-                : 'Questions use the built-in guide. You can save a reviewed brief on this device and download a ZIP.'}
+                ? 'Your Sprite reads an approved casebook from Box and selects earlier reports for this topic. It sends back the comparison cases and checks. The browser evaluates your answers locally.'
+                : index?.kind === 'reviewed'
+                  ? 'The browser compares your report with the selected cases on this device. No personal history is sent to the planner.'
+                  : 'Here the planner uses a built-in guide and fictional case history. You can save a reviewed brief on this device or download a ZIP.'}
             </p>
+            <div className="edition">
+              <div>
+                {planning ? (
+                  'Checking guide…'
+                ) : index ? (
+                  <>
+                    <b>
+                      {index.kind === 'example' ? 'Example history' : 'Reviewed history'} · v
+                      {index.revision}
+                    </b>
+                    <span>
+                      {index.total} approved cases ·{' '}
+                      {new Set(index.groups.flatMap((g) => g.cases.map((c) => c.ref))).size} in {topic}
+                    </span>
+                  </>
+                ) : (
+                  <b>Questions only · no case history</b>
+                )}
+              </div>
+              <button className="btn subtle" disabled={planning} onClick={reload}>
+                Reload guide
+              </button>
+            </div>
             <div className="packet">
               <div className="eyebrow">
                 {connected
@@ -293,8 +325,8 @@ export function GuideModal({
                 ))}
               </div>
               <small>
-                Only the topic and completion flags go into a question request. Text and screenshots stay
-                in the browser.
+                Only the topic and completion flags go into a question request. The answer values, text
+                and screenshots stay in this browser.
               </small>
             </div>
             <p>
@@ -321,14 +353,16 @@ export function GuideModal({
             </p>
             <h3>2. Check the details</h3>
             <p>
-              BugBrief asks for missing details. Use Edit to correct mistakes. Your edits take priority
-              over the notes. Changing the source resets answers and edits after confirmation.
+              BugBrief asks about missing evidence and compares the symptoms with approved cases. Select
+              View evidence to see what matched and which cases were set aside. Checkout answers can
+              change the next question and suggested title. Earlier cases cannot prove the cause.
             </p>
             <h3>3. Review before sharing</h3>
             <p>
-              Common identifiers get masked in the draft. Mark any other text with double brackets, like{' '}
-              <code>[[a private name]]</code>. Drag over pixels in a screenshot to cover them. Automatic
-              detection can miss things.
+              Edit any section to correct mistakes. Changing the notes resets edits and answers after
+              confirmation. Common identifiers get masked in the draft. Mark any other text with double
+              brackets, like <code>[[a private name]]</code>. Drag over pixels in a screenshot to cover
+              them. Automatic detection can miss things.
             </p>
             <h3>Where your data goes</h3>
             <p>

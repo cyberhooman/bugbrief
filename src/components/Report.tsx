@@ -80,7 +80,15 @@ function Section({ field, report, icon, inspect }: SectionProps) {
     <div className={'section ' + field}>{child}</div>
   )
 }
-export function ReportBody({ report, inspect }: { report: Report; inspect?: (key: Field) => void }) {
+export function ReportBody({
+  report,
+  inspect,
+  insight,
+}: {
+  report: Report
+  inspect?: (key: Field) => void
+  insight?: ReactNode
+}) {
   const s = (key: Field, icon: ReactNode) => (
     <Section field={key} icon={icon} report={report} inspect={inspect} />
   )
@@ -99,6 +107,7 @@ export function ReportBody({ report, inspect }: { report: Report; inspect?: (key
           report.title || 'Untitled bug report'
         )}
       </h2>
+      {insight}
       <div className="main-fields">
         {s('steps', <ListOrdered />)}
         {s('observed', <CircleX />)}
@@ -109,6 +118,15 @@ export function ReportBody({ report, inspect }: { report: Report; inspect?: (key
         {s('environment', <MonitorSmartphone />)}
         {s('frequency', <Clock3 />)}
       </div>
+      {!inspect && report.investigation && (
+        <section className="analysis-text">
+          <h3>
+            <Sparkles size={15} />
+            Investigation
+          </h3>
+          <p>{report.investigation}</p>
+        </section>
+      )}
     </div>
   )
 }
@@ -125,7 +143,9 @@ export function Preview({
   reset,
   like,
   openSimilar,
+  insight,
 }: {
+  insight?: ReactNode
   draft: Draft
   inspect: (field: Field) => void
   copy: () => void
@@ -177,7 +197,7 @@ export function Preview({
       </div>
       {active ? (
         <>
-          <ReportBody report={draft.report} inspect={inspect} />
+          <ReportBody report={draft.report} inspect={inspect} insight={insight} />
           {like && (
             <button className="similar" onClick={openSimilar}>
               <Bookmark size={15} />
@@ -261,7 +281,15 @@ export function EditDialog({
 }) {
   const [values, set] = useState({ ...draft.report })
   const [key, choose] = useState<Field>(field)
-  const sources = original.sources[key].length ? original.sources[key] : draft.sources[key]
+  const derived =
+    key === 'title' &&
+    draft.sources.title.some((s) => s.origin === 'suggestion') &&
+    fixes.title === undefined
+  const sources = derived
+    ? draft.sources.title
+    : original.sources[key].length
+      ? original.sources[key]
+      : draft.sources[key]
   const title = key === 'steps' ? 'Write one step per line.' : 'Keep it specific to what you saw.'
   function commit() {
     const patch = { ...fixes }
@@ -285,13 +313,17 @@ export function EditDialog({
         <div className="quote-box">
           <h3>
             <Quote size={16} />
-            {sources[0]?.origin === 'edit'
-              ? 'Your saved edit'
-              : sources[0]?.origin === 'answer'
-                ? 'Your answer'
-                : sources.length
-                  ? 'From the notes'
-                  : 'Missing detail'}
+            {derived
+              ? 'From your note and checks'
+              : sources[0]?.origin === 'suggestion'
+                ? 'Confirmed screenshot clue'
+                : sources[0]?.origin === 'edit'
+                  ? 'Your saved edit'
+                  : sources[0]?.origin === 'answer'
+                    ? 'Your answer'
+                    : sources.length
+                      ? 'From the notes'
+                      : 'Missing detail'}
           </h3>
           {[...new Set(sources.map((s) => s.text))].map((s, i) => (
             <p key={i}>{s}</p>

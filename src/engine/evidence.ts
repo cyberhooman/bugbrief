@@ -86,6 +86,21 @@ export function masksForLine(words: Word[], width: number, height: number) {
     return [makeRect(x - pad, y - pad, endX - x + 2 * pad, endY - y + 2 * pad, width, height, hit.kind)]
   })
 }
+// Repeated lines are useful even without an error keyword. Return only a
+// suggested observation, never an inference about orders or charges.
+export function repeatedReceipt(
+  lines: { text: string; confidence: number; bbox: { y0: number; y1: number } }[],
+) {
+  const rows = lines.filter(
+    (l) =>
+      l.confidence >= 55 &&
+      /\b(?:receipt|order confirmation)\b/i.test(l.text) &&
+      !/\b(?:no|missing|without|receipt number)\b/i.test(l.text),
+  )
+  if (rows.length !== 2 || rows[1].bbox.y0 <= rows[0].bbox.y1) return
+  if (!lines.some((l) => /\binbox\b/i.test(l.text))) return
+  return 'Two receipt messages appear in the inbox.'
+}
 export async function scan(evidence: Evidence, progress: (n: number) => void, signal: AbortSignal) {
   const { createWorker, OEM, PSM } = await import('tesseract.js')
   signal.throwIfAborted()
@@ -121,16 +136,18 @@ export async function scan(evidence: Evidence, progress: (n: number) => void, si
     ])
     const lines = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines))
     const boxes = lines.flatMap((line) => masksForLine(line.words, evidence.width, evidence.height))
-    const hint = lines
-      .find(
-        (l) =>
-          l.confidence > 78 &&
-          !masksForLine(l.words, evidence.width, evidence.height).length &&
-          /\b(?:error|wrong|could not|failed|unavailable|unable|missing|cannot|try again|empty|sorry|unexpected|declined)\b/i.test(
-            l.text,
-          ),
-      )
-      ?.text.trim()
+    const hint =
+      repeatedReceipt(lines) ??
+      lines
+        .find(
+          (l) =>
+            l.confidence > 78 &&
+            !masksForLine(l.words, evidence.width, evidence.height).length &&
+            /\b(?:error|wrong|could not|failed|unavailable|unable|missing|cannot|try again|empty|sorry|unexpected|declined)\b/i.test(
+              l.text,
+            ),
+        )
+        ?.text.trim()
     return { boxes, hint: hint?.slice(0, 130) }
   } finally {
     signal.removeEventListener('abort', stop)

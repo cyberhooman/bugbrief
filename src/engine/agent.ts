@@ -11,7 +11,7 @@ export const fields = [
   'context',
 ] as const
 export type Field = (typeof fields)[number]
-export type Report = Record<Field, string>
+export type Report = Record<Field, string> & { investigation?: string }
 export type Edits = Partial<Report>
 export type Origin = 'note' | 'answer' | 'edit' | 'suggestion'
 export type Source = { text: string; start: number; end: number; origin: Origin }
@@ -74,9 +74,9 @@ const device =
 const expected =
   /\b(?:should(?:n['’]t)?|supposed to|expect(?:ed|ing)?|ought to|wanted|would expect|normally|thought (?:this|it) would)\b/i
 const frequency =
-  /\b(?:every (?:single )?time|each time|[a-z\d]+ (?:times|of \d+ attempts)|\d+\/\d+|sometimes|always|intermittent(?:ly)?|occasionally|consistently|often|every attempt|both attempts|once so far|twice (?:today|this week|yesterday))\b/i
+  /\b(?:every (?:single )?time|each time|[a-z\d]+ (?:times|of \d+ attempts)|\d+\/\d+|sometimes|always|intermittent(?:ly)?|occasionally|consistently|often|every attempt|every day|daily|both attempts|once so far|twice (?:today|this week|yesterday))\b/i
 const outcome =
-  /\b(?:crash(?:ed|es)?|fail(?:ed|s)?|freez(?:es|ing)|froze|missing|blank|stuck|empty|empties|gone|disappear(?:s|ed)?|won['’]t|can['’]t|cannot|didn['’]t|doesn['’]t|isn['’]t|not (?:work|visible|saved|shown)|nothing|wrong|instead|error|broken|disabled|greyed out|grayed out|inaccessible|stopped working|revert(?:ed|s)?|vanish(?:ed|es)?|turned (?:gray|grey|white|black)|won['’]t open|too (?:slow|small|large)|opens twice|timed out|timeout|times out|misaligned|invisible|overwrote|stalls?|spins?|redirects?|(?:shows?|creates?|created|sent|charged|loaded|posted|received|saved|added) (?:me )?(?:two|twice|duplicate|extra|only|nothing|the wrong)|(?:two|multiple) copies|forgot|hangs|duplicate[ds]?|never|lost|unable|spinning|unresponsive|no longer|wonky|out of sync|cut off|keeps|resets|flickers|unexpectedly|incorrect|overlap[s]?|blurry|(?:white|black) screen|(?:got|saw|received) (?:an?|two|several|multiple)|i (?:only )?(?:see|saw|got|received|get))\b/i
+  /\b(?:crash(?:ed|es)?|fail(?:ed|s)?|freez(?:es|ing)|froze|missing|blank|stuck|empty|empties|gone|disappear(?:s|ed)?|won['’]t|can['’]t|cannot|didn['’]t|doesn['’]t|isn['’]t|not (?:work|visible|saved|shown)|nothing|wrong|instead|error|broken|disabled|greyed out|grayed out|inaccessible|stopped working|revert(?:ed|s)?|vanish(?:ed|es)?|turned (?:gray|grey|white|black)|won['’]t open|too (?:slow|small|large)|opens twice|timed out|timeout|times out|misaligned|invisible|overwrote|stalls?|spins?|redirects?|(?:shows?|creates?|created|sent|charged|loaded|posted|received|saved|added) (?:me )?(?:two|twice|duplicate|extra|only|nothing|the wrong)|(?:two|multiple|2) (?:copies|receipts?|confirmation (?:emails?|messages?))|forgot|hangs|duplicate[ds]?|never|lost|unable|spinning|unresponsive|no longer|wonky|out of sync|cut off|partially hidden|no (?:matches|results|(?:push |email )?(?:alert|notification|reminder)s?)|keeps|resets|flickers|unexpectedly|incorrect|overlap[s]?|blurry|(?:white|black) screen|(?:got|saw|received) (?:an?|two|several|multiple)|i (?:only )?(?:see|saw|got|received|get))\b/i
 const verbs: Record<string, string> = {
   added: 'Add',
   add: 'Add',
@@ -141,6 +141,14 @@ const verbs: Record<string, string> = {
   send: 'Send',
   reloaded: 'Reload',
   reload: 'Reload',
+  enabled: 'Enable',
+  enable: 'Enable',
+  rotated: 'Rotate',
+  rotate: 'Rotate',
+  turned: 'Turn',
+  turn: 'Turn',
+  paid: 'Pay',
+  pay: 'Pay',
   searched: 'Search',
   search: 'Search',
   filtered: 'Filter',
@@ -157,11 +165,15 @@ const verbs: Record<string, string> = {
   reopen: 'Reopen',
   restarted: 'Restart',
   restart: 'Restart',
+  exported: 'Export',
+  export: 'Export',
   downloaded: 'Download',
   download: 'Download',
 }
 const action = new RegExp(
-  '^(?:(?:first|then|next|finally|after that),? +)?(?:I +)?(' + Object.keys(verbs).join('|') + ')\\b',
+  '^(?:(?:first|then|next|finally|after that),? +)?(?:I +(?:only +)?)?(' +
+    Object.keys(verbs).join('|') +
+    ')\\b',
   'i',
 )
 const joiner = new RegExp(
@@ -207,7 +219,7 @@ function splitClauses(text: string) {
       const right = part.slice(match.index + match[0].length)
       if (
         !left ||
-        /^(?:i|when|after|once|every time|on|using|from|in|the|a|my|but|then|it|as|as soon as)$/i.test(
+        /^(?:i|when|after|once|every time|on|using|from|in|the|a|my|but|then|it|as|as soon as|actually|correction|update|on second look)$/i.test(
           left,
         )
       )
@@ -353,7 +365,7 @@ export function compose(raw: string, fixes: Edits = {}, answers: Edits = {}) {
               .replace(/\s+([.!?,])/g, '$1')
           }
           const often = value.match(
-            /\b(?:every (?:single )?time|each time|sometimes|always|intermittently|occasionally|every attempt)\b/i,
+            /\b(?:every (?:single )?time|each time|sometimes|always|intermittently|occasionally|every day|daily|every attempt)\b/i,
           )
           if (often && (outcome.test(value) || action.test(value))) add('frequency', often[0], source)
           const repeated = value.match(
@@ -364,7 +376,7 @@ export function compose(raw: string, fixes: Edits = {}, answers: Edits = {}) {
           const when = value.match(
             /\b(?:every (?:single )?time|each time|when|(?:even )?after|whenever)\s+(I [^,.!?]+)/i,
           )
-          if (when && outcome.test(value) && action.test(when[1])) {
+          if (when && outcome.test(value) && action.test(when[1]) && !outcome.test(when[1])) {
             add('steps', when[1], source)
             value = value
               .replace(when[0], '')
@@ -374,6 +386,13 @@ export function compose(raw: string, fixes: Edits = {}, answers: Edits = {}) {
           }
         }
         if (!value || /^i$/i.test(value)) continue
+        const combined = value.match(
+          /^(?:when|after|whenever) (I .{1,65}) ((?:the|my|this|that) .{1,60}? (?:is|was|becomes|looks) .+)$/i,
+        )
+        if (!inside && combined && action.test(combined[1]) && outcome.test(combined[2])) {
+          add('steps', combined[1], source)
+          value = combined[2]
+        }
         const trigger = value.replace(/^(?:when|whenever|after|once)\s+(?=I\s+)/i, '')
         if (action.test(trigger)) value = trigger
         const key =
@@ -425,6 +444,8 @@ export function toMarkdown(report: Report, attachment = false) {
         : safe(report[key])
     parts.push('## ' + labels[key] + '\n\n' + value)
   }
+  if (report.investigation)
+    parts.push('## Investigation\n\n' + safe(report.investigation).split('\n').join('  \n'))
   if (attachment) parts.push('## Screenshot\n\n![Reviewed screenshot](evidence.png)')
   return parts.join('\n\n') + '\n'
 }

@@ -6,7 +6,7 @@
       "name": "Checkout",
       "question": "How many orders appear in order history?",
       "choices": ["One order", "Two orders", "Not checked"],
-      "after": "expected"
+      "after": "observed"
     },
     {
       "topic": "documents",
@@ -50,5 +50,121 @@
       "choices": ["Yes", "No", "Not sure"],
       "after": "expected"
     }
-  ]
+  ],
+  "casebook": {
+    "revision": 1,
+    "kind": "example",
+    "checks": {
+      "one": {
+        "check": "reference",
+        "question": "Do both receipts show the same order number?"
+      },
+      "two": {
+        "check": "purchase",
+        "question": "Do both orders match this checkout?"
+      },
+      "unknown": {
+        "check": "reference",
+        "question": "Can you compare the two receipt references?"
+      }
+    },
+    "records": [
+      {
+        "ref": "BB-108",
+        "topic": "checkout",
+        "approved": true,
+        "signs": ["receipts", "payOnce", "one", "same", "mobile"]
+      },
+      {
+        "ref": "BB-115",
+        "topic": "checkout",
+        "approved": true,
+        "signs": ["receipts", "one", "same", "desktop"]
+      },
+      {
+        "ref": "BB-122",
+        "topic": "checkout",
+        "approved": true,
+        "signs": ["receipts", "payOnce", "two", "both"]
+      },
+      {
+        "ref": "BB-129",
+        "topic": "upload",
+        "approved": true,
+        "signs": ["stalled", "pdf"]
+      },
+      {
+        "ref": "BB-136",
+        "topic": "upload",
+        "approved": true,
+        "signs": ["uploadError", "image", "mobile"]
+      },
+      {
+        "ref": "BB-143",
+        "topic": "documents",
+        "approved": true,
+        "signs": ["exportBlank", "pdf", "visible"]
+      },
+      {
+        "ref": "BB-150",
+        "topic": "documents",
+        "approved": true,
+        "signs": ["exportBlank", "visible", "csv"]
+      },
+      {
+        "ref": "BB-157",
+        "topic": "documents",
+        "approved": true,
+        "signs": ["exportError", "pdf"]
+      },
+      {
+        "ref": "BB-164",
+        "topic": "editor",
+        "approved": true,
+        "signs": ["lost", "edit", "switchTabs", "unsaved"]
+      },
+      {
+        "ref": "BB-171",
+        "topic": "editor",
+        "approved": true,
+        "signs": ["lost", "edit", "saved"]
+      },
+      {
+        "ref": "BB-178",
+        "topic": "notification",
+        "approved": true,
+        "signs": ["missing", "push", "mobile"]
+      },
+      {
+        "ref": "BB-185",
+        "topic": "notification",
+        "approved": true,
+        "signs": ["delayed", "push"]
+      },
+      {
+        "ref": "BB-192",
+        "topic": "search",
+        "approved": true,
+        "signs": ["empty", "filter"]
+      },
+      {
+        "ref": "BB-199",
+        "topic": "search",
+        "approved": true,
+        "signs": ["unrelatedResults"]
+      },
+      {
+        "ref": "BB-206",
+        "topic": "layout",
+        "approved": true,
+        "signs": ["clipped", "sideways", "mobile"]
+      },
+      {
+        "ref": "BB-213",
+        "topic": "layout",
+        "approved": true,
+        "signs": ["overlap", "mobile"]
+      }
+    ]
+  }
 }

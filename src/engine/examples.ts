@@ -5,7 +5,7 @@ export const samples = [
     category: 'Checkout',
     notes: `Hey! I added a canvas tote to my cart, went to checkout, then tapped Pay once.
 
-I got two receipts for the same order. I expected just one confirmation email.
+I got two receipts. Did I pay twice? I expected just one confirmation email.
 
 Safari 18.2 on iPhone 15. My email is maya.lee@example.com.`,
   },

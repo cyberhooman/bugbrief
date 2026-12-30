@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { checkedBook, lookup } from '../shared/casebook.ts'
 
 // The agent receives a coarse category and completeness flags, never free-form input.
 export const topics = [
@@ -39,9 +40,16 @@ export function validateGuide(spec) {
     return { topic, name, question, choices, after }
   })
 }
-export const builtIn = validateGuide(
+export function parsePublication(spec) {
+  return {
+    guides: validateGuide(spec),
+    book: spec.casebook === undefined ? null : checkedBook(spec.casebook),
+  }
+}
+export const bundled = parsePublication(
   JSON.parse(readFileSync(new URL('../guides/bugbrief.json', import.meta.url), 'utf8')),
 )
+export const builtIn = bundled.guides
 export function plan(state, knowledge) {
   if (
     !state ||
@@ -61,5 +69,16 @@ export function plan(state, knowledge) {
     queue.splice(at < 0 ? queue.length : at, 0, 'context')
   }
   const next = queue[0] ?? null
-  return { next, guide: next === 'context' ? guide : null, library: knowledge.library }
+  const book =
+    knowledge.book === undefined && knowledge.guides === builtIn ? bundled.book : knowledge.book
+  return {
+    next,
+    guide: next === 'context' ? guide : null,
+    library: knowledge.library,
+    index: book ? lookup(book, state.topic) : null,
+    orderCheck:
+      state.topic === 'checkout' &&
+      guide?.choices.join('|') === 'One order|Two orders|Not checked' &&
+      !!book,
+  }
 }

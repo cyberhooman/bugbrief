@@ -39,7 +39,7 @@ try {
     return r.abort()
   })
   await p.goto(origin, { waitUntil: 'networkidle' })
-  await p.getByText('Two receipts for the same order', { exact: true }).waitFor()
+  await p.getByText('Two receipts', { exact: true }).waitFor()
   await p.locator('input[type=file]').setInputFiles(await screenshotFixture(p))
   await p.getByRole('button', { name: 'Use this text' }).waitFor({ timeout: 25000 })
   assert.match(await p.locator('.filename').innerText(), /1 mask/)

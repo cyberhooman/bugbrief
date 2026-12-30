@@ -2,7 +2,9 @@ import { toMarkdown, fields, labels, type Report } from './agent.ts'
 import { mask } from './privacy.ts'
 
 export function cleanReport(report: Report) {
-  return Object.fromEntries(fields.map((key) => [key, mask(report[key].trim())])) as Report
+  const clean = Object.fromEntries(fields.map((key) => [key, mask(report[key].trim())])) as Report
+  if (report.investigation?.trim()) clean.investigation = mask(report.investigation.trim())
+  return clean
 }
 export function stem(report: Report) {
   const title = mask(report.title)
@@ -37,6 +39,8 @@ export function portableHTML(input: Report, image: boolean) {
           : '<p>' + esc(report[k]) + '</p>'
       return '<section><h2>' + labels[k] + '</h2>' + html + '</section>'
     })
+  if (report.investigation)
+    parts.push('<section><h2>Investigation</h2><p>' + esc(report.investigation) + '</p></section>')
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src 'self' file:">

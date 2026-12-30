@@ -30,6 +30,24 @@ for (let attempt = 0; attempt < 5; attempt++) {
     }).then((r) => r.json())
     if (output.library !== status.library || output.next !== 'context' || !output.guide?.question)
       throw new Error('Missing checkout guide question')
+    if (
+      !output.orderCheck ||
+      !output.index?.total ||
+      !output.index.revision ||
+      !output.index.checks?.one ||
+      !output.index.checks?.two ||
+      !output.index.checks?.unknown
+    )
+      throw new Error('Missing checkout rules or approved case history')
+    console.log(
+      'Casebook v' +
+        output.index.revision +
+        ' · ' +
+        output.index.kind +
+        ' · ' +
+        output.index.total +
+        ' approved cases',
+    )
     console.log(
       'Verified ' +
         status.mode +

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { builtIn, validateGuide } from './agent.mjs'
+import { bundled, parsePublication } from './agent.mjs'
 
 const run = promisify(execFile)
 const number = /^[1-9]\d{0,24}$/
@@ -26,7 +26,7 @@ export async function discover() {
   })
   return gatewayFrom(JSON.parse(stdout))
 }
-export async function readGuide(base, id, send = fetch) {
+export async function readPublication(base, id, send = fetch) {
   if (!number.test(id)) throw new Error('Invalid Box guide ID')
   const options = { redirect: 'manual', signal: AbortSignal.timeout(5500) }
   let response = await send(base + '/2.0/files/' + id + '/content', options)
@@ -47,10 +47,13 @@ export async function readGuide(base, id, send = fetch) {
   let count = 0
   for await (const chunk of response.body) {
     count += chunk.length
-    if (count > 16384) throw new Error('File exceeds guide limit')
+    if (count > 65536) throw new Error('File exceeds guide limit')
     chunks.push(chunk)
   }
-  return validateGuide(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+  return parsePublication(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+}
+export async function readGuide(base, id, send = fetch) {
+  return (await readPublication(base, id, send)).guides
 }
 export async function postFile(base, folder, name, blob, send = fetch) {
   if (!number.test(folder)) throw new Error('Set a dedicated Box folder ID')
@@ -86,13 +89,13 @@ export function connector(config, resolve = discover, send = fetch) {
     expiry = 0,
     loading
   async function refresh() {
-    const fallback = { guides: builtIn, archive: false, library: 'built-in', mode }
+    const fallback = { ...bundled, archive: false, library: 'built-in', mode }
     if (!file && !folder) return fallback
     try {
       const base = await resolve()
-      const guides = file ? await readGuide(base, file, send) : builtIn
+      const published = file ? await readPublication(base, file, send) : bundled
       return {
-        guides,
+        ...published,
         mode,
         archive: mode === 'private' && !!folder,
         library: file ? 'box' : 'built-in',
@@ -107,7 +110,7 @@ export function connector(config, resolve = discover, send = fetch) {
       loading ??= refresh()
         .then((result) => {
           cached = result
-          expiry = Date.now() + (result.library === 'unavailable' ? 15000 : 90000)
+          expiry = Date.now() + (result.library === 'unavailable' ? 10000 : 30000)
           return result
         })
         .finally(() => {

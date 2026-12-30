@@ -17,10 +17,10 @@ import { samples, type SampleID } from './engine/examples.ts'
 import { decode, exampleScreenshot, scan, type Evidence } from './engine/evidence.ts'
 import {
   capabilities,
-  signals,
   estimate,
   consult,
   answerText,
+  refineGuide,
   local,
   type Plan,
 } from './engine/guides.ts'
@@ -30,9 +30,26 @@ import { GuideModal, Header, Modal, Picker, Trail } from './components/Elements.
 import { Attachment, MaskEditor } from './components/Evidence.tsx'
 import { EditDialog, Followup, Preview } from './components/Report.tsx'
 import { Library, Past, Review } from './components/Publish.tsx'
+import { History } from './components/History.tsx'
+import { readSelection, saveSelection, createBook } from './engine/history.ts'
+import { lookup } from '../shared/casebook.ts'
+import { Related, Findings, CheckQuestion, InvestigationNote } from './components/Findings.tsx'
+import { investigate, requestFor, recordCheck, withInvestigation } from './engine/investigate.ts'
+import { type Answers, readFacts, classify, isDoubleReceipt, reportText } from './engine/observations.ts'
 
 type Dialog =
-  'help' | 'box' | 'image' | 'edit' | 'review' | 'past' | 'overwrite' | 'selection' | 'reset' | undefined
+  | 'help'
+  | 'box'
+  | 'image'
+  | 'edit'
+  | 'review'
+  | 'past'
+  | 'overwrite'
+  | 'selection'
+  | 'reset'
+  | 'findings'
+  | 'history'
+  | undefined
 type Pending = { message: string; action: () => void }
 function App() {
   const [page, view] = useState<'desk' | 'saved'>('desk')
@@ -59,18 +76,80 @@ function App() {
   const area = useRef<HTMLTextAreaElement>(null),
     reader = useRef<AbortController | null>(null)
   const [returnToExport, resume] = useState(false)
-  const draft = useMemo(() => compose(note, edits, answers), [note, edits, answers])
-  const { topic, known } = signals(
-    draft.report.title + ' ' + draft.report.observed + ' ' + draft.report.steps,
-    draft.missing,
-    !!(answers.context || edits.context),
-  )
+  const [selection, selectHistory] = useState(readSelection)
+  const personal = useMemo(() => createBook(saved, selection), [saved, selection])
+  const [checks, setChecks] = useState<Answers>({})
+  const [citation, setCitation] = useState('')
+  const [ocrText, setOcrText] = useState('')
+  const [initialized, ready] = useState(false)
+  const [iteration, rerun] = useState(0)
+  const base = useMemo(() => {
+    const result = compose(note, edits, answers)
+    if (ocrText && !edits.observed && answers.observed === ocrText) {
+      result.sources.observed.forEach((source) => (source.origin = 'suggestion'))
+    }
+    return result
+  }, [note, edits, answers, ocrText])
   const [remote, updatePlan] = useState<{ key: string; plan: Plan; connected: boolean }>()
+  const genericCheckout = remote?.key.startsWith('checkout-') && !remote.plan.orderCheck
+  const { topic, known } = requestFor(
+    base,
+    checks,
+    !!(answers.context || edits.context),
+    !genericCheckout,
+  )
   const library = remote?.plan.library ?? cap.library
   const displayed = { ...cap, library, archive: cap.archive && library !== 'unavailable' }
-  const planKey = topic + '-' + known
-  const plan = remote?.key === planKey ? remote.plan : estimate({ topic, known })
-  const guide = plan.guide ?? undefined
+  const planKey = topic + '-' + known + '-' + iteration
+  const personalMode = cap.mode === 'local' && personal.records.length > 0
+  const plan = useMemo(() => {
+    const choice = remote?.key === planKey ? remote.plan : estimate({ topic, known })
+    return personalMode ? { ...choice, index: lookup(personal, topic) } : choice
+  }, [remote, planKey, topic, known, personalMode, personal])
+  const planning = !initialized || (cap.planner && cap.mode !== 'local' && remote?.key !== planKey)
+  const guide = refineGuide(plan.guide, base.report.expected, plan.library)
+  const info = useMemo(() => investigate(base.report, checks, plan), [base, checks, plan])
+  const fingerprint = info?.related.length
+    ? JSON.stringify([
+        info.library,
+        info.index?.revision,
+        info.index?.kind,
+        info.related.slice(0, 5).map((m) => m.card),
+      ])
+    : ''
+  const cite = !!citation && citation === fingerprint
+  const setCite = (active: boolean) => setCitation(active ? fingerprint : '')
+  const draft = useMemo(
+    () =>
+      withInvestigation(
+        base,
+        info,
+        edits.title !== undefined ||
+          (base.sources.title[0] !== base.sources.observed[0] && !!base.sources.title.length),
+        cite,
+      ),
+    [base, info, edits, cite],
+  )
+  const checkedOut = Object.keys(checks).length > 0
+  function changeChecks(newChecks: Answers) {
+    setChecks(newChecks)
+    setCite(false)
+    mark(true)
+    flag(false)
+  }
+  function clearEvidence() {
+    setChecks({})
+    setCite(false)
+    setOcrText('')
+  }
+  function reloadGuide() {
+    ready(false)
+    void capabilities().then((state) => {
+      setCap(state)
+      rerun((n) => n + 1)
+      ready(true)
+    })
+  }
   useEffect(() => {
     if (!cap.planner) return
     const task = new AbortController()
@@ -98,7 +177,7 @@ function App() {
   const textCount = draft.findings.length + (note.match(/\[private hidden\]/g)?.length ?? 0),
     imageCount = image?.boxes.length || 0
   const active = !!note.trim() || Object.keys(answers).length > 0 || Object.keys(edits).length > 0
-  const edited = Object.keys(edits).length > 0 || Object.keys(answers).length > 0
+  const edited = Object.keys(edits).length > 0 || Object.keys(answers).length > 0 || checkedOut || cite
   const processing = image?.status === 'scanning'
   const newTab = (tab: 'desk' | 'saved') => {
     view(tab)
@@ -111,7 +190,10 @@ function App() {
   }
   useEffect(() => {
     void refresh()
-    void capabilities().then(setCap)
+    void capabilities().then((state) => {
+      setCap(state)
+      ready(true)
+    })
     return () => reader.current?.abort()
   }, [])
   useEffect(() => {
@@ -143,6 +225,7 @@ function App() {
       setNote(samples.find((s) => s.id === id)?.notes ?? '')
       attach(id ? exampleScreenshot(id) : undefined)
       respond({})
+      clearEvidence()
       correct({})
       mark(false)
       toggle(false)
@@ -173,6 +256,7 @@ function App() {
       }
       correct({})
       respond({})
+      clearEvidence()
       flag(false)
     }
     if (edited)
@@ -199,6 +283,7 @@ function App() {
       if (sample && !dirty) {
         setNote('')
         respond({})
+        clearEvidence()
         correct({})
         toggle(false)
       }
@@ -410,7 +495,21 @@ function App() {
                     reviewed={checked}
                   />
                 </div>
-                {active || image?.hint ? (
+                {planning && (active || image?.hint) ? (
+                  <div className="new-hint" role="status">
+                    <ShieldCheck size={18} /> Checking the guide…
+                  </div>
+                ) : info?.prompt ? (
+                  <CheckQuestion
+                    source={info.library}
+                    question={info.prompt}
+                    answer={(value) => changeChecks(recordCheck(checks, info.prompt!, value))}
+                    canRevise={info.prompt.key !== 'count'}
+                    revise={() => show('findings')}
+                  />
+                ) : info?.receipt && !plan.next ? (
+                  <InvestigationNote info={info} open={() => show('findings')} />
+                ) : active || (image && !processing) ? (
                   <Followup
                     key={String(plan.next) + guide?.name}
                     next={plan.next}
@@ -419,7 +518,10 @@ function App() {
                     reset={() => inspect('frequency')}
                     origin={plan.library}
                     hint={!draft.report.observed ? image?.hint : undefined}
-                    addHint={() => answer('observed', image?.hint || '')}
+                    addHint={() => {
+                      setOcrText(image?.hint || '')
+                      answer('observed', image?.hint || '')
+                    }}
                   />
                 ) : (
                   <div className="new-hint">
@@ -436,7 +538,12 @@ function App() {
                 active={active}
                 changed={edited}
                 inspect={inspect}
-                reading={processing}
+                reading={processing || planning}
+                insight={
+                  info && !planning ? (
+                    <Related info={info} open={() => show('findings')} cited={cite} />
+                  ) : undefined
+                }
                 count={textCount + imageCount}
                 copied={copied}
                 reset={() => show('reset')}
@@ -458,7 +565,13 @@ function App() {
             </div>
           </>
         ) : (
-          <Library items={saved} view={viewPast} back={() => newTab('desk')} />
+          <Library
+            items={saved}
+            view={viewPast}
+            back={() => newTab('desk')}
+            count={personalMode ? personal.records.length : 0}
+            configure={() => show('history')}
+          />
         )}
         <footer>
           <span>
@@ -475,8 +588,23 @@ function App() {
           field={key}
           draft={draft}
           fixes={edits}
-          original={compose(note, {}, answers)}
+          original={withInvestigation(compose(note, {}, answers), info, false, cite)}
           save={(patch) => {
+            if (
+              patch.observed !== edits.observed ||
+              patch.context !== edits.context ||
+              patch.steps !== edits.steps ||
+              patch.title !== edits.title
+            ) {
+              const revised = compose(note, patch, answers).report
+              if (
+                classify(revised) !== 'checkout' ||
+                !isDoubleReceipt(reportText(revised)) ||
+                JSON.stringify(readFacts(revised)) !== JSON.stringify(readFacts(base.report))
+              )
+                setChecks({})
+              setCite(false)
+            }
             correct(patch)
             mark(true)
             flag(false)
@@ -501,6 +629,7 @@ function App() {
         <Review
           report={draft.report}
           image={image}
+          profile={info ? { topic: info.topic, signs: info.conflict ? [] : info.signs } : undefined}
           box={displayed.archive}
           counts={{ text: textCount, image: imageCount }}
           initial={initial}
@@ -524,6 +653,20 @@ function App() {
           remove={async () => {
             try {
               await remove(past.id)
+              if (selection.keys.includes(past.id)) {
+                const next = {
+                  ...selection,
+                  revision: Math.min(selection.revision + 1, 999999),
+                  keys: selection.keys.filter((id) => id !== past.id),
+                }
+                selectHistory(next)
+                setCite(false)
+                try {
+                  saveSelection(next)
+                } catch {
+                  /* Removed reports cannot be matched. */
+                }
+              }
               await refresh()
               close()
               say('Brief deleted')
@@ -531,6 +674,42 @@ function App() {
               say('Could not delete this brief.')
             }
           }}
+        />
+      )}
+      {modal === 'history' && (
+        <History
+          items={saved}
+          local={cap.mode === 'local'}
+          selection={selection}
+          close={close}
+          apply={(next) => {
+            saveSelection(next)
+            selectHistory(next)
+            setCite(false)
+            close()
+            say(next.keys.length ? 'Comparison history updated' : 'Using example history')
+          }}
+        />
+      )}
+      {modal === 'findings' && info && (
+        <Findings
+          info={info}
+          cite={cite}
+          canReset={checkedOut}
+          setCite={(value) => {
+            setCite(value)
+            mark(true)
+            flag(false)
+          }}
+          change={(count) => {
+            changeChecks({ count })
+            close()
+          }}
+          reset={() => {
+            changeChecks({})
+            close()
+          }}
+          close={close}
         />
       )}
       {(modal === 'help' || modal === 'box') && (
@@ -541,6 +720,9 @@ function App() {
           topic={topic}
           known={known}
           connected={remote?.key === planKey && remote.connected}
+          index={plan.index}
+          planning={planning}
+          reload={reloadGuide}
         />
       )}
       {modal === 'selection' && (
@@ -589,6 +771,7 @@ function App() {
                 if (modal === 'reset') {
                   correct({})
                   respond({})
+                  clearEvidence()
                   flag(false)
                 } else pending?.action()
                 close()

@@ -11,7 +11,9 @@ import { unzipSync, strFromU8 } from 'fflate'
 
 test('checkout draft only contains supported facts', () => {
   const { report, missing, sources } = compose(samples[0].notes)
-  assert.equal(report.title, 'Two receipts for the same order')
+  assert.equal(report.title, 'Two receipts')
+  assert.equal(report.context, 'Did I pay twice?')
+  assert.doesNotMatch(report.observed, /same order|pay twice/i)
   assert.deepEqual(report.steps.split('\n'), [
     'Add a canvas tote to the cart.',
     'Go to checkout.',

@@ -34,7 +34,9 @@ export function Review({
   close,
   finish,
   editImage,
+  profile,
 }: {
+  profile?: Saved['profile']
   report: Report
   image?: Evidence
   counts: Saved['counts']
@@ -86,9 +88,9 @@ export function Review({
         ]
       : []),
   ] as const
-  const destination = options.find((o) => o.id === mode)!
+  const destination = options.find((o) => o.id === mode) ?? options[0]
   async function go() {
-    if (busy || !verified) return
+    if (busy || !verified || (mode === 'box' && !box)) return
     work(true)
     fail('')
     try {
@@ -100,6 +102,7 @@ export function Review({
           report: cleaned,
           png,
           savedAt: Date.now(),
+          profile,
           counts: { text: counts.text, image: withShot ? counts.image : 0 },
         })
         finish('Saved in this browser')
@@ -225,7 +228,11 @@ export function Library({
   items,
   view,
   back,
+  configure,
+  count,
 }: {
+  configure: () => void
+  count: number
   items: Saved[]
   view: (id: string) => void
   back: () => void
@@ -249,6 +256,17 @@ export function Library({
           />
         </label>
       </div>
+      {items.length > 0 && (
+        <div className="history-banner">
+          <div>
+            <strong>{count ? count + ' approved for comparison' : 'Build a case history'}</strong>
+            <p>Choose patterns to reuse without copying earlier notes or images.</p>
+          </div>
+          <button className="btn subtle" onClick={configure}>
+            Manage history
+          </button>
+        </div>
+      )}
       {filtered.length ? (
         <div className="library-grid">
           {filtered.map((b) => (

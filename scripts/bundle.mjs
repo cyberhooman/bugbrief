@@ -6,6 +6,7 @@ const files = [
   'scripts/publish-guide.mjs',
   'scripts/check-guide.mjs',
   'scripts/smoke.mjs',
+  'shared/casebook.ts',
   'server/index.mjs',
   'server/app.mjs',
   'server/agent.mjs',

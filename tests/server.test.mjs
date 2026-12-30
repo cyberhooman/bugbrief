@@ -66,7 +66,7 @@ test('accepts direct content and Box download redirects, rejects broken guides',
   await assert.rejects(
     readGuide(base, '123', async () => Response.redirect('https://example.org/no', 302)),
   )
-  await assert.rejects(readGuide(base, '123', async () => new Response('x'.repeat(17000))))
+  await assert.rejects(readGuide(base, '123', async () => new Response(' '.repeat(65536) + fixture)))
   assert.throws(() => validateGuide({ ...guide, guides: [...guide.guides, guide.guides[0]] }))
   assert.throws(() => validateGuide({ guides: [{}] }))
 })

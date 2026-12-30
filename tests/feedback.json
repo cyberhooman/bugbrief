@@ -1,0 +1,86 @@
+[
+  {
+    "series": "History already known",
+    "raw": "I tapped Pay once. I received two receipts. I expected just one. I checked order history and there is only one order. Safari on iPhone 15. It happened once.",
+    "topic": "checkout",
+    "check": "known"
+  },
+  {
+    "series": "Open question",
+    "raw": "I tapped Pay once. I got two receipt emails. Was I charged twice? I expected one receipt. Safari 18 on iPhone 15.",
+    "topic": "checkout",
+    "check": "uncertain"
+  },
+  {
+    "series": "Correction",
+    "raw": "I got two receipts after I clicked Pay. I thought there were two orders. Correction: I checked again and there is only one order. I expected one receipt. Safari 18.",
+    "topic": "checkout",
+    "check": "known"
+  },
+  {
+    "series": "Different wording",
+    "raw": "I pressed Buy once and got two confirmation emails. I expected just one. Chrome on Windows 11. Happens every time.",
+    "topic": "checkout",
+    "check": "topic"
+  },
+  {
+    "series": "PDF upload",
+    "raw": "I selected a PDF file and tapped Upload. The progress bar is stuck at 99%. I expected the upload to finish. Android 15. Every time.",
+    "topic": "upload",
+    "check": "topic"
+  },
+  {
+    "series": "Draft search",
+    "raw": "I opened Search and searched for a draft. The search results are blank. I expected a matching note. Chrome 129 on macOS 15. Every time.",
+    "topic": "search",
+    "check": "topic"
+  },
+  {
+    "series": "Notification about a payment",
+    "raw": "I enabled push notifications. I received no notification after my payment. I expected a push notification, not an email. Android 15. Every time.",
+    "topic": "notification",
+    "check": "topic"
+  },
+  {
+    "series": "Layout inside an editor",
+    "raw": "I opened the editor and turned the phone sideways. The Save button is cut off. I expected the entire button to fit. iPhone 15. It happens every time.",
+    "topic": "layout",
+    "check": "topic"
+  },
+  {
+    "series": "Export",
+    "raw": "I opened the monthly report and clicked Export as PDF. The file is blank. I expected every chart to appear. Firefox 134 on Windows 11. Every time.",
+    "topic": "documents",
+    "check": "topic"
+  },
+  {
+    "series": "Missing draft",
+    "raw": "I typed a note and switched tabs. The draft was gone when I returned. I expected the draft to be saved. Chrome 131. It happened twice.",
+    "topic": "editor",
+    "check": "topic"
+  },
+  {
+    "series": "Search",
+    "raw": "I searched for shoes. The results are empty. I expected five matches. Safari 18. Every time.",
+    "topic": "search",
+    "check": "topic"
+  },
+  {
+    "series": "Upload",
+    "raw": "I chose an image and clicked Upload. It failed immediately. I expected the file to upload. Android 14. It happened twice.",
+    "topic": "upload",
+    "check": "topic"
+  },
+  {
+    "series": "Notification",
+    "raw": "I enabled reminders. The notification never arrived. I expected a reminder at noon. Android 15. Every day.",
+    "topic": "notification",
+    "check": "topic"
+  },
+  {
+    "series": "Small screen",
+    "raw": "I opened Settings. The labels overlap and the text is cut off. I expected to see the full label. Safari on iPhone 14. Every time.",
+    "topic": "layout",
+    "check": "topic"
+  }
+]

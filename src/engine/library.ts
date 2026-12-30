@@ -1,7 +1,9 @@
 import type { Report } from './agent.ts'
+import type { Marker } from '../../shared/casebook.ts'
 export interface Saved {
   id: string
   savedAt: number
+  profile?: { topic: string; signs: Marker[] }
   report: Report
   png?: string
   counts: { text: number; image: number }

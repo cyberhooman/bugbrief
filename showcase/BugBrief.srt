@@ -19,29 +19,45 @@ I can click any section to check the original wording.
 On a Fly.io Sprite, the agent can pull my checklist from Box.
 
 6
-00:00:23,590 --> 00:00:27,310
-So it asks how many orders I see in my history.
+00:00:23,550 --> 00:00:25,460
+Three similar cases. Two different outcomes.
 
 7
-00:00:27,540 --> 00:00:29,480
-I check. Just one.
+00:00:25,590 --> 00:00:29,310
+So it asks how many orders I see in my history.
 
 8
-00:00:29,670 --> 00:00:34,200
-The original notes and screenshot stay in my browser.
+00:00:29,490 --> 00:00:31,900
+If both orders match, check for a duplicate order.
 
 9
-00:00:34,500 --> 00:00:39,550
-I review the email mask, then cover the store name, too.
+00:00:32,040 --> 00:00:33,980
+I check. Just one.
 
 10
-00:00:40,140 --> 00:00:42,180
-The download includes Markdown,
+00:00:34,040 --> 00:00:36,000
+And the receipts show the same order number.
 
 11
-00:00:42,250 --> 00:00:45,590
-a printable report, and the masked image.
+00:00:36,100 --> 00:00:38,500
+A lead for the email team. Payment is still unverified.
 
 12
-00:00:45,860 --> 00:00:49,950
+00:00:38,670 --> 00:00:43,200
+The original notes and screenshot stay in my browser.
+
+13
+00:00:43,500 --> 00:00:48,550
+I review the email mask, then cover the store name, too.
+
+14
+00:00:49,140 --> 00:00:51,180
+The download includes Markdown,
+
+15
+00:00:51,250 --> 00:00:54,590
+a printable report, and the masked image.
+
+16
+00:00:54,860 --> 00:00:58,950
 Two receipts. One order. That’s a bug report I can use.
